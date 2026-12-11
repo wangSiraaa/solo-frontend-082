@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>港口堆场箱号快查台</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">▤</span>
+      <div>
+        <h1>堆场箱号快查台</h1>
+        <p class="subtitle">闸口高峰检索 · 滞箱费试算 · 提箱放行</p>
+      </div>
+    </div>
+    <div class="mode-switch" role="group" aria-label="控流模式">
+      <button type="button" id="mode-converged" class="seg active" data-mode="converged" data-testid="mode-converged">收敛防抖</button>
+      <button type="button" id="mode-instant" class="seg" data-mode="instant" data-testid="mode-instant">即时掐断</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- 闸口概览：初次进页即渲染 -->
+    <section class="card overview" aria-label="闸口概览">
+      <div class="card-head">
+        <h2>闸口概览</h2>
+        <span class="pill" id="ov-gate" data-testid="ov-gate">—</span>
+      </div>
+      <div class="kpis" id="overview-kpis" data-testid="overview-kpis">
+        <div class="kpi skeleton"></div>
+        <div class="kpi skeleton"></div>
+        <div class="kpi skeleton"></div>
+        <div class="kpi skeleton"></div>
+      </div>
+    </section>
+
+    <!-- 搜索壳：初始为空壳，激活后才拉入检索演算包 -->
+    <section class="card search" aria-label="箱号联想检索">
+      <div class="card-head">
+        <h2>箱号极速联想</h2>
+        <span class="hint" id="engine-state" data-testid="engine-state">检索演算包：未加载</span>
+      </div>
+
+      <div class="searchbar">
+        <input
+          id="search"
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="输入箱号前缀 / 货主中文 / 拼音…"
+          aria-label="箱号检索"
+          aria-autocomplete="list"
+          aria-expanded="false"
+          aria-controls="candidates"
+          data-testid="search-input"
+        />
+        <button type="button" id="clear-btn" class="ghost" data-testid="clear-btn" aria-label="清空搜索">清空</button>
+        <span class="pending-dot" id="pending-dot" data-testid="pending-dot" hidden aria-label="检索中"></span>
+      </div>
+
+      <ul id="candidates" class="candidates" role="listbox" aria-label="候选箱位" data-testid="candidates" hidden></ul>
+      <div class="feedback" id="feedback" data-testid="feedback" aria-live="polite"></div>
+    </section>
+
+    <!-- 选中箱：高亮箱位 + 滞箱费估算 -->
+    <section class="card detail" aria-label="高亮箱位与滞箱费">
+      <div class="card-head">
+        <h2>高亮箱位</h2>
+        <span class="pill" id="hl-bay" data-testid="hl-bay">—</span>
+      </div>
+      <div id="detail-body" class="detail-body" data-testid="detail-body">
+        <p class="empty">尚未选中箱位。输入箱号后使用 ↑/↓ 选择，回车锁定。</p>
+      </div>
+
+      <div class="demurrage-block">
+        <button type="button" id="dem-toggle" class="outline" data-testid="dem-toggle" aria-expanded="false">
+          展开滞箱费试算
+        </button>
+        <div id="dem-panel" class="dem-panel" data-testid="dem-panel" hidden></div>
+      </div>
+    </section>
+
+    <!-- 提箱放行端 -->
+    <section class="card release" aria-label="提箱放行">
+      <div class="card-head">
+        <h2>提箱放行端</h2>
+        <span class="pill" id="lock-state" data-testid="lock-state">未锁定</span>
+      </div>
+
+      <div class="lock-row">
+        <span class="lock-label">锁定箱号</span>
+        <strong id="locked-cno" data-testid="locked-cno">—</strong>
+      </div>
+
+      <div class="release-actions">
+        <button type="button" id="release-btn" class="primary" data-testid="release-btn" disabled>核验并放行</button>
+        <button type="button" id="relocate-btn" class="outline" data-testid="relocate-btn" disabled>挪贝升版</button>
+      </div>
+
+      <div id="voucher-box" class="voucher-box" data-testid="voucher-box" hidden></div>
+      <div id="release-msg" class="release-msg" data-testid="release-msg"></div>
+    </section>
+
+    <!-- 诊断/收敛观察 -->
+    <section class="card diagnostics" aria-label="收敛诊断">
+      <div class="card-head">
+        <h2>控流诊断</h2>
+        <div class="diag-actions">
+          <button type="button" id="metrics-reset" class="ghost small" data-testid="metrics-reset">重置计数</button>
+          <button type="button" id="diag-refresh" class="ghost small" data-testid="diag-refresh">刷新</button>
+        </div>
+      </div>
+      <div class="diag-grid" data-testid="diag-grid">
+        <div class="diag-item"><span>客户端在途</span><b id="diag-client-inflight" data-testid="diag-client-inflight">0</b></div>
+        <div class="diag-item"><span>客户端发查</span><b id="diag-client-dispatched" data-testid="diag-client-dispatched">0</b></div>
+        <div class="diag-item"><span>客户端丢弃旧果</span><b id="diag-client-stale" data-testid="diag-client-stale">0</b></div>
+        <div class="diag-item"><span>服务端累计发查</span><b id="diag-srv-total" data-testid="diag-srv-total">0</b></div>
+        <div class="diag-item"><span>服务端在途</span><b id="diag-srv-inflight" data-testid="diag-srv-inflight">0</b></div>
+        <div class="diag-item"><span>服务端峰值在途</span><b id="diag-srv-peak" data-testid="diag-srv-peak">0</b></div>
+      </div>
+      <p class="hint diag-note" data-testid="diag-note">收敛模式：单窗合并且在途≤1；即时模式：单键掐断并即发。</p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span id="clock" data-testid="clock"></span>
+    <a href="/legacy" target="_blank" rel="noopener" data-testid="legacy-link">旧版痛点复现页 ↗</a>
+  </footer>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

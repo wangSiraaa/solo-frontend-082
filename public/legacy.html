@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>旧版痛点复现 · 裸发连打</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    .legacy-wrap { max-width: 900px; margin: 0 auto; padding: 20px; }
+    .legacy-note { color: var(--muted); font-size: 13px; margin-bottom: 14px; line-height: 1.7; }
+    .legacy-log { background:#0b0f15; border:1px solid var(--line); border-radius:9px; padding:12px; font-family:var(--mono); font-size:12px; height:220px; overflow-y:auto; }
+    .legacy-log div { padding: 2px 0; }
+    .lg-in { color: var(--accent); }
+    .lg-out { color: var(--good); }
+    .lg-stale { color: var(--bad); }
+    .lg-clear { color: var(--warn); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">▤</span>
+      <div>
+        <h1>旧版痛点复现</h1>
+        <p class="subtitle">裸发连打 · 无代次 · 不掐断 · 不清屏</p>
+      </div>
+    </div>
+    <a class="ghost" href="/" style="text-decoration:none" data-testid="legacy-back">返回快查台 →</a>
+  </header>
+
+  <div class="legacy-wrap">
+    <p class="legacy-note">
+      这一页刻意复刻老搜索栏：每敲一个键就裸发一次查询，既不掐断在途、也不做代次校验、清空后照样接收迟到回包。
+      请按下述步骤在真机上观察痛点：先输入宽前缀 <code>MSC</code>（慢包），再迅速补齐 <code>MSCU1234567</code>（快包），
+      最后清空。旧版会出现慢包倒盖快包、清空后仍被旧果回填。
+    </p>
+
+    <section class="card" style="margin-bottom:14px">
+      <div class="searchbar">
+        <input id="legacy-input" type="text" autocomplete="off" spellcheck="false"
+               placeholder="裸发连打试试 MSC → MSCU1234567 → 清空"
+               data-testid="legacy-input" />
+        <button type="button" id="legacy-clear" class="ghost" data-testid="legacy-clear">清空</button>
+      </div>
+      <ul id="legacy-candidates" class="candidates" data-testid="legacy-candidates" style="max-height:260px"></ul>
+      <div class="feedback" id="legacy-status" data-testid="legacy-status"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>事件日志</h2></div>
+      <div class="legacy-log" id="legacy-log" data-testid="legacy-log"></div>
+    </section>
+  </div>
+
+  <script type="module" src="/legacy.js"></script>
+</body>
+</html>

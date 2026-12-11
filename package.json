@@ -1,0 +1,19 @@
+{
+  "name": "yard-quick-search",
+  "version": "1.0.0",
+  "private": true,
+  "description": "港口堆场箱号极速联想检索与提箱放行端",
+  "scripts": {
+    "start": "node server/index.js",
+    "setup:browser-deps": "bash scripts/setup-browser-deps.sh",
+    "test": "node --test test/",
+    "test:api": "node --test test/api.test.js",
+    "test:e2e": "node --test test/e2e.test.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
